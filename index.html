@@ -31,8 +31,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ====== ISI DUA BARIS INI (dari tombol Connect di Supabase) ======
-const SUPABASE_URL = "https://jfagvodecxdvxjdnbnhq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_-4ypyzkt-kmo_77opZ-pfQ_j91ZtWlC";
+const SUPABASE_URL = "ISI_PROJECT_URL";
+const SUPABASE_KEY = "ISI_PUBLISHABLE_KEY";
 // =================================================================
 const EMO=["","😀","😌","😔","😕","👍","🙏","💪"],BK="pustaka-gambar";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -56,7 +56,8 @@ function login(){
 }
 async function boot(u){
  me=u;const p=await sb.from("profiles").select("role").eq("id",u.id).maybeSingle();
- role=p.data?.role||"employee";
+ if(p.error||!p.data){$("#hd").innerHTML='<b>Employee Experience JM-Click</b><span class="mu">'+esc(u.email)+'</span>';$("#app").innerHTML='<div class="card"><h2>Peran akun tidak terbaca</h2><p class="err">'+esc(p.error?p.error.message:"Tabel profiles tidak mengembalikan data untuk akun ini. Aturan akses (RLS) kemungkinan belum terpasang; jalankan ulang 01_skema_supabase.sql.")+'</p><button id="lo2">Keluar</button></div>';$("#lo2").onclick=async()=>{await sb.auth.signOut();login()};return}
+ role=p.data.role;
  const r=await sb.from("image_library").select("*").order("sort").order("id");imgs=r.data||[];
  $("#hd").innerHTML='<b>Employee Experience JM-Click</b><span class="mu">'+esc(u.email)+'</span><button class="s" id="lo">Keluar</button>';
  $("#lo").onclick=async()=>{await sb.auth.signOut();msg("");login()};
@@ -125,7 +126,7 @@ async function tLap(){
 /* ================= KARYAWAN ================= */
 async function employee(){
  const e=await sb.from("employees").select("id,name").maybeSingle();emp=e.data;
- if(!emp){$("#app").innerHTML='<div class="card"><h2>Akun belum terhubung</h2>Akun ini belum dihubungkan ke data karyawan. Hubungi admin.</div>';return}
+ if(!emp){$("#app").innerHTML='<div class="card"><h2>Akun belum terhubung</h2>Akun ini belum dihubungkan ke data karyawan. Hubungi admin.'+(e.error?'<p class="err">'+esc(e.error.message)+'</p>':"")+'</div>';return}
  const a=await sb.from("assignments").select("id,moment_id,sent_at,moments(title,subtitle,image_id,priority)").eq("status","sent");if(!chk(a))return;
  const l=(a.data||[]).sort((x,y)=>x.moments.priority-y.moments.priority||x.sent_at.localeCompare(y.sent_at));
  if(!l.length){$("#app").innerHTML='<div class="card"><h2>Halo, '+esc(emp.name)+'</h2>Belum ada momen untukmu saat ini.</div>';return}
