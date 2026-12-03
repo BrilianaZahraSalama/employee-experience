@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Employee Experience JM-Click</title>
+<style>
+:root{--pr:#0b5a94;--bg:#f3f6fa;--sf:#fff;--tx:#14202e;--mu:#5d6b7a;--bd:#d6dfe9;--ok:#1a7f4b;--er:#b3261e;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--pr:#5aa9e6;--bg:#0e1620;--sf:#17212c;--tx:#e8eef4;--mu:#98a7b6;--bd:#2a3846;--ok:#4cc38a;--er:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--sf);border-bottom:1px solid var(--bd)}
+header b{margin-right:auto;color:var(--pr);font-size:16px}
+main{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:19px}h3{margin:0 0 6px;font-size:16px}
+input,select,textarea{width:100%;padding:8px 10px;margin:4px 0 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:70px}input[type=checkbox],input[type=radio]{width:auto;margin:0 8px 0 0}
+label{display:block;font-weight:600;font-size:13px;color:var(--mu)}label.o{font-weight:400;font-size:15px;color:var(--tx);padding:6px 0;cursor:pointer}
+button{padding:8px 14px;border:1px solid var(--pr);border-radius:8px;background:var(--pr);color:#fff;font:inherit;cursor:pointer}
+button.s{background:transparent;color:var(--pr)}button.d{background:transparent;color:var(--er);border-color:var(--er)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+button.t{background:transparent;color:var(--tx);border-color:transparent}button.t.on{border-color:var(--pr);color:var(--pr);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--bd);vertical-align:top}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:0 0 auto}.grow{flex:1 1 200px!important}
+.big{font-size:46px;line-height:1.1}.big img,.th img{max-width:100%;max-height:120px;border-radius:8px}
+.th{display:inline-block;width:92px;text-align:center;margin:0 8px 10px 0;font-size:12px}.th .big{font-size:36px}
+.ok{color:var(--ok)}.err{color:var(--er)}#msg{min-height:22px;padding:0 16px;max-width:860px;margin:6px auto 0;font-weight:600}
+.opt{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:20px;padding:6px 12px;margin:0 8px 8px 0;cursor:pointer}
+.opt:has(input:checked){border-color:var(--pr);background:color-mix(in srgb,var(--pr) 14%,transparent)}
+.mu{color:var(--mu);font-size:13px}
+</style></head><body>
+<header id="hd"><b>Employee Experience JM-Click</b></header><div id="msg"></div><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ====== ISI DUA BARIS INI (dari tombol Connect di Supabase) ======
+const SUPABASE_URL = "ISI_PROJECT_URL";
+const SUPABASE_KEY = "ISI_PUBLISHABLE_KEY";
+// =================================================================
+const EMO=["","😀","😌","😔","😕","👍","🙏","💪"],BK="pustaka-gambar";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let sb,me,role,emp,imgs=[],tab="momen";
+const msg=(t,bad)=>{$("#msg").textContent=t||"";$("#msg").className=bad?"err":"ok"};
+const chk=r=>{if(r.error){msg(r.error.message,1);return false}return true};
+const imgH=id=>{const i=imgs.find(x=>x.id==id);if(!i)return"";return i.kind=="emoji"?esc(i.emoji):'<img src="'+sb.storage.from(BK).getPublicUrl(i.storage_path).data.publicUrl+'" alt="'+esc(i.label)+'">'};
+const parseOpts=t=>t.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*):([1-7])$/);return m?{t:m[1].trim(),e:+m[2]}:{t:l}});
+const optsTxt=o=>(o||[]).map(x=>x.t+(x.e?":"+x.e:"")).join("\n");
+
+async function init(){
+ if(SUPABASE_URL.startsWith("ISI")){$("#app").innerHTML='<div class="card"><h2>Belum tersambung</h2>Isi SUPABASE_URL dan SUPABASE_KEY di bagian atas script pada file index.html.</div>';return}
+ sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const{data:{session}}=await sb.auth.getSession();session?boot(session.user):login();
+}
+function login(){
+ $("#hd").innerHTML="<b>Employee Experience JM-Click</b>";
+ $("#app").innerHTML='<div class="card" style="max-width:380px;margin:40px auto"><h2>Masuk</h2><label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><button id="go">Masuk</button></div>';
+ $("#go").onclick=async()=>{msg("");const r=await sb.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});if(chk(r))boot(r.data.user)};
+}
+async function boot(u){
+ me=u;const p=await sb.from("profiles").select("role").eq("id",u.id).maybeSingle();
+ role=p.data?.role||"employee";
+ const r=await sb.from("image_library").select("*").order("sort").order("id");imgs=r.data||[];
+ $("#hd").innerHTML='<b>Employee Experience JM-Click</b><span class="mu">'+esc(u.email)+'</span><button class="s" id="lo">Keluar</button>';
+ $("#lo").onclick=async()=>{await sb.auth.signOut();msg("");login()};
+ role=="admin"?admin():employee();
+}
+
+/* ================= ADMIN ================= */
+function admin(){
+ const T=[["momen","Momen & pertanyaan"],["gambar","Pustaka gambar"],["karyawan","Karyawan"],["kirim","Kirim momen"],["laporan","Laporan"]];
+ $("#app").innerHTML='<div class="row" style="margin-bottom:12px">'+T.map(t=>'<button class="t'+(tab==t[0]?" on":"")+'" data-t="'+t[0]+'">'+t[1]+'</button>').join("")+'</div><div id="c"></div>';
+ $$("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;msg("");admin()});
+ ({momen:tMomen,gambar:tGambar,karyawan:tKar,kirim:tKirim,laporan:tLap})[tab]();
+}
+async function tMomen(){
+ const r=await sb.from("moments").select("id,name,phase,sensitive,active,questions(count)").order("sort");if(!chk(r))return;
+ $("#c").innerHTML='<div class="card"><h2>Momen</h2><table><tr><th>Momen</th><th>Pertanyaan</th><th></th></tr>'+r.data.map(m=>'<tr><td>'+esc(m.name)+'<div class="mu">'+esc(m.phase)+(m.sensitive?" · sensitif":"")+(m.active?"":" · nonaktif")+'</div></td><td>'+m.questions[0].count+'</td><td><button class="s" data-id="'+m.id+'">Ubah</button></td></tr>').join("")+'</table></div>';
+ $$("[data-id]").forEach(b=>b.onclick=()=>edMomen(+b.dataset.id));
+}
+async function edMomen(id){
+ const[a,b]=await Promise.all([sb.from("moments").select("*").eq("id",id).single(),sb.from("questions").select("*").eq("moment_id",id).order("position")]);
+ if(!chk(a)||!chk(b))return;const m=a.data,qs=b.data;
+ $("#c").innerHTML='<button class="s" id="bk">Kembali</button><div class="card" style="margin-top:10px"><h2>'+esc(m.name)+'</h2>'+
+ '<label>Judul / pesan (pakai {nama} untuk nama karyawan)</label><textarea id="mt">'+esc(m.title)+'</textarea>'+
+ '<label>Keterangan tambahan</label><input id="ms" value="'+esc(m.subtitle)+'">'+
+ '<label>Gambar</label><select id="mi"><option value="">(tanpa gambar)</option>'+imgs.map(i=>'<option value="'+i.id+'"'+(i.id==m.image_id?" selected":"")+'>'+esc(i.label)+'</option>').join("")+'</select>'+
+ '<label class="o"><input type="checkbox" id="mse"'+(m.sensitive?" checked":"")+'>Sensitif (nama dan unit disamarkan di laporan)</label><label class="o"><input type="checkbox" id="mac"'+(m.active?" checked":"")+'>Aktif</label><button id="sm">Simpan momen</button></div>'+
+ qs.map(q=>'<div class="card" data-q="'+q.id+'"><h3>Pertanyaan '+q.position+'</h3><label>Teks pertanyaan</label><textarea class="qt">'+esc(q.title)+'</textarea><div class="row"><div class="grow"><label>Jenis</label><select class="qy">'+[["choice","Pilih satu"],["multi","Pilih beberapa"],["short","Jawaban singkat"]].map(o=>'<option value="'+o[0]+'"'+(o[0]==q.qtype?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div><label class="o"><input type="checkbox" class="qr"'+(q.required?" checked":"")+'>Wajib</label></div>'+
+ '<label>Opsi, satu per baris (tambah :1 sampai :7 untuk emoji: 1😀 2😌 3😔 4😕 5👍 6🙏 7💪)</label><textarea class="qo">'+esc(optsTxt(q.options))+'</textarea><div class="row"><button class="sq">Simpan</button><button class="d dq">Hapus</button></div></div>').join("")+
+ '<button id="aq">Tambah pertanyaan</button>';
+ $("#bk").onclick=tMomen;
+ $("#sm").onclick=async()=>{const r=await sb.from("moments").update({title:$("#mt").value,subtitle:$("#ms").value||null,image_id:$("#mi").value||null,sensitive:$("#mse").checked,active:$("#mac").checked}).eq("id",id);if(chk(r))msg("Momen tersimpan.")};
+ $$("[data-q]").forEach(c=>{const qid=c.dataset.q;
+  c.querySelector(".sq").onclick=async()=>{const o=parseOpts(c.querySelector(".qo").value);const r=await sb.from("questions").update({title:c.querySelector(".qt").value,qtype:c.querySelector(".qy").value,required:c.querySelector(".qr").checked,options:o,style:o.some(x=>x.e)?"emoji":"list"}).eq("id",qid);if(chk(r))msg("Pertanyaan tersimpan.")};
+  c.querySelector(".dq").onclick=async()=>{if(!confirm("Hapus pertanyaan ini?"))return;const r=await sb.from("questions").delete().eq("id",qid);if(chk(r))edMomen(id)}});
+ $("#aq").onclick=async()=>{const r=await sb.from("questions").insert({moment_id:id,position:(qs.length?Math.max(...qs.map(q=>q.position)):0)+1,qtype:"short",title:"Pertanyaan baru",label:"Ceritamu",placeholder:"Tulis jawabanmu di sini..."});if(chk(r))edMomen(id)};
+}
+function tGambar(){
+ $("#c").innerHTML='<div class="card"><h2>Pustaka gambar</h2>'+imgs.map(i=>'<div class="th"><div class="big">'+imgH(i.id)+'</div>'+esc(i.label)+'<br><button class="d" data-di="'+i.id+'">Hapus</button></div>').join("")+'</div><div class="card"><h3>Unggah gambar baru</h3><label>Nama gambar</label><input id="gl"><label>File (PNG atau JPG, usahakan di bawah 300 KB)</label><input id="gf" type="file" accept="image/*"><button id="gu">Unggah</button></div>';
+ $("#gu").onclick=async()=>{const f=$("#gf").files[0],l=$("#gl").value.trim();if(!f||!l){msg("Isi nama dan pilih file.",1);return}
+  const p=Date.now()+"-"+f.name.replace(/[^\w.-]/g,"_");const u=await sb.storage.from(BK).upload(p,f);if(!chk(u))return;
+  const r=await sb.from("image_library").insert({label:l,kind:"image",storage_path:p,sort:imgs.length+1});if(!chk(r))return;
+  imgs=(await sb.from("image_library").select("*").order("sort").order("id")).data;msg("Gambar diunggah.");tGambar()};
+ $$("[data-di]").forEach(b=>b.onclick=async()=>{if(!confirm("Hapus gambar ini?"))return;const i=imgs.find(x=>x.id==b.dataset.di);
+  const r=await sb.from("image_library").delete().eq("id",i.id);if(!chk(r))return;if(i.storage_path)await sb.storage.from(BK).remove([i.storage_path]);imgs=imgs.filter(x=>x.id!=i.id);tGambar()});
+}
+async function tKar(){
+ const[e,u]=await Promise.all([sb.from("employees").select("*").order("name"),sb.from("units").select("name").order("sort")]);if(!chk(e)||!chk(u))return;
+ $("#c").innerHTML='<div class="card"><h2>Karyawan</h2><table><tr><th>Nama</th><th>Unit</th><th>Akun</th><th></th></tr>'+e.data.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.unit)+'</td><td>'+(x.auth_user_id?"Terhubung":"Belum")+'</td><td><button class="d" data-de="'+x.id+'">Hapus</button></td></tr>').join("")+'</table></div>'+
+ '<div class="card"><h3>Tambah karyawan</h3><label>Nama</label><input id="kn"><label>Unit</label><select id="ku">'+u.data.filter(x=>x.name!="Semua unit").map(x=>'<option>'+esc(x.name)+'</option>').join("")+'</select><div class="row"><div class="grow"><label>Tanggal lahir</label><input id="kb" type="date"></div><div class="grow"><label>Tanggal masuk</label><input id="kj" type="date"></div></div><label>ID akun login (UUID dari Authentication, Users), kosongkan bila belum ada</label><input id="ka"><button id="kk">Simpan karyawan</button></div>';
+ $("#kk").onclick=async()=>{if(!$("#kn").value.trim()){msg("Isi nama.",1);return}const r=await sb.from("employees").insert({name:$("#kn").value.trim(),unit:$("#ku").value,birth_date:$("#kb").value||null,join_date:$("#kj").value||null,auth_user_id:$("#ka").value.trim()||null});if(chk(r)){msg("Karyawan tersimpan.");tKar()}};
+ $$("[data-de]").forEach(b=>b.onclick=async()=>{if(!confirm("Hapus karyawan ini beserta momennya?"))return;const r=await sb.from("employees").delete().eq("id",b.dataset.de);if(chk(r))tKar()});
+}
+async function tKirim(){
+ const[m,e]=await Promise.all([sb.from("moments").select("id,name").eq("active",true).order("sort"),sb.from("employees").select("id,name,unit").order("name")]);if(!chk(m)||!chk(e))return;
+ $("#c").innerHTML='<div class="card"><h2>Kirim momen</h2><label>Momen</label><select id="km">'+m.data.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("")+'</select><label>Penerima</label>'+(e.data.length?e.data.map(x=>'<label class="o"><input type="checkbox" class="kp" value="'+x.id+'">'+esc(x.name)+' <span class="mu">'+esc(x.unit)+'</span></label>').join(""):'<p class="mu">Belum ada karyawan. Tambahkan di tab Karyawan.</p>')+'<button id="kx">Kirim</button></div>';
+ $("#kx").onclick=async()=>{const ids=$$(".kp:checked").map(c=>+c.value);if(!ids.length){msg("Pilih minimal satu penerima.",1);return}
+  const r=await sb.from("assignments").insert(ids.map(i=>({moment_id:+$("#km").value,employee_id:i})));if(chk(r))msg("Momen dikirim ke "+ids.length+" karyawan.")};
+}
+async function tLap(){
+ const r=await sb.rpc("report_responses");if(!chk(r))return;const d=r.data;
+ $("#c").innerHTML='<div class="card"><div class="row"><h2 class="grow">Jawaban karyawan</h2><button class="s" id="cs">Unduh CSV</button></div>'+(d.length?'<div style="overflow-x:auto"><table><tr><th>Momen</th><th>Karyawan</th><th>Pertanyaan</th><th>Jawaban</th></tr>'+d.map(x=>'<tr><td>'+esc(x.moment_name)+'</td><td>'+(x.employee_name?esc(x.employee_name)+'<div class="mu">'+esc(x.unit)+'</div>':'<span class="mu">Disamarkan</span>')+'</td><td>'+esc(x.question)+'</td><td>'+esc(Array.isArray(x.answer)?x.answer.join(", "):x.answer)+'</td></tr>').join("")+'</table></div>':'<p class="mu">Belum ada jawaban yang masuk.</p>')+'</div>';
+ $("#cs").onclick=()=>{const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv="\ufeff"+["Momen,Karyawan,Unit,Pertanyaan,Jawaban,Waktu"].concat(d.map(x=>[x.moment_name,x.employee_name||"(disamarkan)",x.unit||"",x.question,Array.isArray(x.answer)?x.answer.join("; "):x.answer,x.answered_at].map(q).join(","))).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="jawaban-karyawan.csv";a.click()};
+}
+
+/* ================= KARYAWAN ================= */
+async function employee(){
+ const e=await sb.from("employees").select("id,name").maybeSingle();emp=e.data;
+ if(!emp){$("#app").innerHTML='<div class="card"><h2>Akun belum terhubung</h2>Akun ini belum dihubungkan ke data karyawan. Hubungi admin.</div>';return}
+ const a=await sb.from("assignments").select("id,moment_id,sent_at,moments(title,subtitle,image_id,priority)").eq("status","sent");if(!chk(a))return;
+ const l=(a.data||[]).sort((x,y)=>x.moments.priority-y.moments.priority||x.sent_at.localeCompare(y.sent_at));
+ if(!l.length){$("#app").innerHTML='<div class="card"><h2>Halo, '+esc(emp.name)+'</h2>Belum ada momen untukmu saat ini.</div>';return}
+ const s=l[0],q=await sb.from("questions").select("*").eq("moment_id",s.moment_id).order("position");if(!chk(q))return;
+ $("#app").innerHTML='<div class="card"><div class="big">'+imgH(s.moments.image_id)+'</div><h2>'+esc(s.moments.title.replace(/\{nama\}/g,emp.name))+'</h2>'+(s.moments.subtitle?'<p class="mu">'+esc(s.moments.subtitle)+'</p>':"")+'</div>'+
+ q.data.map(x=>'<div class="card" data-q="'+x.id+'"><h3>'+esc(x.title)+(x.required?" *":"")+'</h3>'+
+  (x.qtype=="short"?'<textarea maxlength="'+x.max_len+'" placeholder="'+esc(x.placeholder)+'"></textarea>':x.options.map(o=>'<label class="opt"><input type="'+(x.qtype=="multi"?"checkbox":"radio")+'" name="q'+x.id+'" value="'+esc(o.t)+'">'+(o.e?EMO[o.e]+" ":"")+esc(o.t)+'</label>').join(""))+'</div>').join("")+
+ '<div class="row"><button id="sb">Kirim jawaban</button><button class="s" id="sk">Lewati</button></div>';
+ $("#sb").onclick=async()=>{const ans=[];
+  for(const x of q.data){const c=$('[data-q="'+x.id+'"]');let v;
+   if(x.qtype=="short")v=c.querySelector("textarea").value.trim();
+   else{const k=[...c.querySelectorAll("input:checked")].map(i=>i.value);v=x.qtype=="multi"?k:(k[0]||"")}
+   if(x.required&&(!v||!v.length)){msg("Jawab pertanyaan yang bertanda *.",1);return}
+   if(v&&v.length)ans.push({question_id:x.id,answer:v})}
+  const r=await sb.rpc("submit_answers",{p_assignment:s.id,p_answers:ans});if(!chk(r))return;msg("");thanks()};
+ $("#sk").onclick=async()=>{const r=await sb.rpc("skip_assignment",{p_assignment:s.id});if(chk(r))employee()};
+}
+function thanks(){$("#app").innerHTML='<div class="card"><h2>Terima kasih sudah berbagi!</h2><p>Semoga perjalananmu bersama Jasa Marga makin berkesan.</p><button id="nx">Lanjut</button></div>';$("#nx").onclick=employee}
+init();
+</script></body></html>
